@@ -23,24 +23,22 @@ TX/RX always cross over: sensor TX → ESP32 RX, ESP32 TX → sensor RX.
 ## 2. Front node — ESP32-C3 + TF02-Pro
 
 ```
- ESP32-C3                              TF02-Pro (6-pin JST-GH)
+ ESP32-C3                              TF02-Pro (4-wire, 80 cm, 1.25-4P)
  ┌──────────────┐                      ┌──────────────────┐
- │         5V ──┼─────── +5 V ─────────┤ 1 VCC  (red)     │
- │        GND ──┼─────── GND ──────────┤ 2 GND  (black)   │
- │  GPIO20 RX ──┼◄────── TX ───────────┤ 3 TX   (white)   │
- │  GPIO21 TX ──┼─────── RX ──────────►┤ 4 RX   (green)   │
- │              │                      │ 5 SDA  (unused)  │
- │              │                      │ 6 SCL  (unused)  │
- └──────────────┘                      └──────────────────┘
+ │         5V ──┼─────── +5 V ─────────┤ VCC    (red)     │
+ │        GND ──┼─────── GND ──────────┤ GND    (black)   │
+ │  GPIO20 RX ──┼◄────── TX ───────────┤ TX/SCL (green)   │
+ │  GPIO21 TX ──┼─────── RX ──────────►┤ RX/SDA (white)   │
+   └──────────────┘                      └──────────────────┘
 ```
 
-| TF02-Pro pin | Wire | Connects to |
+| TF02-Pro wire | Colour | Connects to |
 |---|---|---|
-| 1 VCC | red | 5 V rail (buck output / ESP32-C3 5V pin) |
-| 2 GND | black | GND (common) |
-| 3 TX | white | ESP32-C3 **GPIO20** (Serial1 RX) |
-| 4 RX | green | ESP32-C3 **GPIO21** (Serial1 TX) |
-| 5 SDA / 6 SCL | — | not used in UART mode, leave open |
+| VCC | red | 5 V rail (buck output / ESP32-C3 5V pin) |
+| GND | black | GND (common) |
+| TX/SCL | **green** | ESP32-C3 **GPIO20** (Serial1 RX) |
+| RX/SDA | **white** | ESP32-C3 **GPIO21** (Serial1 TX) |
+| — | — | SDA/SCL are the alternate functions of the white/green wires, not extra pins; in UART mode wire as above |
 
 ## 3. Rear node — ESP32-S3 + 2× TFmini Plus + HLK-LD2451
 
@@ -53,10 +51,10 @@ TX/RX always cross over: sensor TX → ESP32 RX, ESP32 TX → sensor RX.
  │  GND ──────────┼─── GND ────────┬─ TFmini Plus L GND (black)
  │                │                ├─ TFmini Plus R GND (black)
  │                │                └─ LD2451 GND
- │  GPIO16 RX1 ◄──┼──── TX (white) ─── TFmini Plus LEFT
- │  GPIO17 TX1 ───┼──── RX (green) ──► TFmini Plus LEFT
- │  GPIO18 RX2 ◄──┼──── TX (white) ─── TFmini Plus RIGHT
- │  GPIO21 TX2 ───┼──── RX (green) ──► TFmini Plus RIGHT
+ │  GPIO16 RX1 ◄──┼──── TX (green) ─── TFmini Plus LEFT
+ │  GPIO17 TX1 ───┼──── RX (white) ──► TFmini Plus LEFT
+ │  GPIO18 RX2 ◄──┼──── TX (green) ─── TFmini Plus RIGHT
+ │  GPIO21 TX2 ───┼──── RX (white) ──► TFmini Plus RIGHT
  │  GPIO4  RX0 ◄──┼──── TX ─────────── HLK-LD2451
  │  GPIO5  TX0 ───┼──── RX ──────────► HLK-LD2451
  └────────────────┘
@@ -69,6 +67,7 @@ TX/RX always cross over: sensor TX → ESP32 RX, ESP32 TX → sensor RX.
 | HLK-LD2451 (UART0 remapped) | GPIO4 | GPIO5 | 5 V + GND |
 
 Notes:
+- Benewake wire colours (TF02-Pro and TFmini Plus): **green = sensor TX, white = sensor RX**, red = VCC, black = GND. Confirm against the label on the unit in hand.
 - Remapping UART0 to GPIO4/5 can silence the USB serial monitor on some S3 boards — expected, not a fault.
 - LD2451: mount vertical, pin header up, slight downward tilt, no metal in front; bare board is not waterproof — sealed box or inside rear bumper cover.
 - LD2451 direction byte 0x01 = approaching on real modules (opposite of Hi-Link doc V1.03); firmware already handles this. Angle 0x80 = straight ahead; left/right sign needs bench calibration.
