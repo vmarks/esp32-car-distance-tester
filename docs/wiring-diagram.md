@@ -9,6 +9,9 @@ TX/RX always cross over: sensor TX → ESP32 RX, ESP32 TX → sensor RX.
 ```
  TF02-Pro            ESP32-C3 front node            Tablet (ZTE K87CA)
  (front bumper) ──UART GPIO20/21──► Wi-Fi AP "CarDistance" ──► browser 192.168.4.1
+   sensor only        INSIDE cabin (glovebox area)      dashboard
+   outside; cable     buck converter also inside;
+   through firewall   only sensor cable crosses firewall
                                         ▲
                                         │ Wi-Fi station, POST /blindspot 10 Hz
                                    ESP32-S3 rear node (trunk)
@@ -86,5 +89,6 @@ Notes:
 | Converter | 12 V → 5 V buck, ≥2 A, in waterproof box |
 | Loads | ESP32 board (5V/VIN pin) + all sensors on same 5 V rail. Never feed 12 V into ESP32 or sensors |
 | Bench test | Power from USB charger; no car wiring needed |
+| Layout | Front node (ESP32-C3 + buck) mounts **inside the cabin** near the glovebox fuse box — dry, warm, easy Wi-Fi to tablet. Only the TF02-Pro sensor cable crosses the firewall (passenger-side grommet, slit + silicone seal), runs along the passenger inner fender in split-loom tubing, drops behind the bumper cover. Drip loop before the sensor. Rear node stays in trunk; TFmini Plus cables to rear bumper corners, LD2451 inside rear bumper cover. |
 
 Reference aid only — not ADAS/ACC. Blind-spot and rear-approach warnings do not replace a shoulder check.
