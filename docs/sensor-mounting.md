@@ -68,3 +68,19 @@ angle is proven.
 
 Winter note: road-salt film on the lens shortens range — wipe it when
 you clean the rear camera.
+
+## How big it actually looks (true scale)
+
+On a 1,821 mm-wide rear (BMW X1 F48), each TFmini Plus is a tiny black
+rectangle at mid-bumper height (~470 mm):
+
+- Sensor face: **18.5 × 21 mm** — narrower than a Canadian quarter
+  (23.9 mm diameter).
+- Angled ~35° for the blind spot, the silhouette from directly behind
+  is ~35 mm wide because you also see its 35 mm-deep side.
+- Surface mount sticks out ~35 mm plus bracket; flush in a cut window
+  hides the body entirely, only the face shows.
+- LD2451 at centre is invisible inside the bumper cover.
+
+In real life: two small black rectangles at the corners, barely
+noticeable — much smaller than AI renders usually suggest.
