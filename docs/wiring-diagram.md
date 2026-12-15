@@ -40,6 +40,31 @@ TX/RX always cross over: sensor TX → ESP32 RX, ESP32 TX → sensor RX.
 | RX/SDA | **white** | ESP32-C3 **GPIO21** (Serial1 TX) |
 | — | — | SDA/SCL are the alternate functions of the white/green wires, not extra pins; in UART mode wire as above |
 
+## 2b. A-pillar LED strips (WS2812B ×2, front node)
+
+```
+ ESP32-C3 (cabin)                       WS2812B strips (8–12 px each)
+ ┌──────────────┐
+ │  GPIO4 ──────┼──330 Ω──► DIN  LEFT strip   (left A-pillar trim)
+ │  GPIO5 ──────┼──330 Ω──► DIN  RIGHT strip  (right A-pillar trim)
+ │  5V ─────────┼──────────► 5V   both strips (front buck output)
+ │  GND ────────┼──────────► GND  both strips (common ground)
+ └──────────────┘
+```
+
+- Colour logic mirrors the dashboard: blind spot < 3 m **yellow** solid,
+  < 1.5 m **red** solid; fast rear approach (LD2451) **flashing red** on
+  that side; front distance < 2 m both strips flash red; no vehicle /
+  no data = off. Brightness capped in firmware (`LED_BRIGHT`) to limit
+  buck load (~0.3 A per strip at the cap).
+- Firmware needs the **Adafruit NeoPixel** library — the ESP32 core's
+  built-in `neopixelWrite()` drives only a single pixel, not a strip.
+- Mount on the A-pillar trim surface facing the driver, in the sight line
+  to the mirrors. **Do not remove the trim or route wires into the side
+  curtain airbag path** — surface-mount only, wires along the trim edge.
+- IP65 silicone-sleeve strips preferred; cut to length at the marked
+  cut points and set `LED_N` in firmware to the pixel count used.
+
 ## 3. Rear node — ESP32-S3 + 2× TFmini Plus + HLK-LD2451
 
 ```
@@ -83,7 +108,7 @@ Notes:
 
 | Item | Spec |
 |---|---|
-| Source | Ignition-switched 12 V. Front node candidate: X1 fuse F65 (20 A, front 12 V socket circuit) — verify 0 V after car sleeps 15–20 min, confirm fuse blade type before ordering add-a-circuit |
+| Source | Ignition-switched 12 V. Front node: X1 fuse F65 (20 A, front 12 V socket circuit, confirmed — socket dies with F65 pulled; fuse is **Standard ATO**, so use a Standard ATO add-a-circuit tap + 2 A Standard fuse) — still verify 0 V after car sleeps 15–20 min before final install. Rear node: trunk 12 V socket wiring + inline 2 A fuse (F132 not reachable) |
 | Protection | 2 A fuse between 12 V tap and buck input |
 | Converter | 12 V → 5 V buck, ≥2 A, in waterproof box |
 | Loads | ESP32 board (5V/VIN pin) + all sensors on same 5 V rail. Never feed 12 V into ESP32 or sensors |

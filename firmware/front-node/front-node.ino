@@ -1,9 +1,18 @@
 #include <WiFi.h>
-#include <WebServer.h>          // ESP32核心自带,无需装库
+#include <WebServer.h>          // ESP32核心自带
+#include <Adafruit_NeoPixel.h>  // 需在库管理器安装 Adafruit NeoPixel
 
 const char* AP_SSID = "CarDistance";
 const char* AP_PASS = "12345678"; // 改成你自己的密码(至少8位)
 const int OFFSET_CM = 15;         // 传感器比保险杠前端靠后多少cm
+// ---- 左右LED灯带(WS2812B,装A柱内侧,余光告警) ----
+// 左灯带数据线->GPIO4,右灯带->GPIO5,各串330Ω;5V/GND接buck输出
+// 注意:核心自带neopixelWrite()只能驱动单颗灯珠,整条灯带必须用库
+const int LED_L_PIN = 4, LED_R_PIN = 5;
+const int LED_N = 10;             // 每条灯带灯珠数(8-12均可,改这里)
+const uint8_t LED_BRIGHT = 100;   // 亮度上限0-255,限流防buck过载
+Adafruit_NeoPixel stripL(LED_N, LED_L_PIN, NEO_GRB + NEO_KHZ800);
+Adafruit_NeoPixel stripR(LED_N, LED_R_PIN, NEO_GRB + NEO_KHZ800);
 
 WebServer server(80);
 volatile uint16_t dist_cm = 0, strength = 0;
@@ -128,7 +137,49 @@ setInterval(()=>{ const now=Date.now();
 </script></body></html>
 )HTML";
 
+// ---- LED灯带颜色逻辑(与平板仪表盘同步) ----
+// 盲点<1.5m红常亮,<3m黄常亮;后方来车快速接近对应侧红闪;
+// 前方<2m且接近中两条同闪红;无数据/无车熄灭
+void setStrip(Adafruit_NeoPixel& strip, uint8_t r, uint8_t g, uint8_t b) {
+  r = (uint16_t)r * LED_BRIGHT / 255;
+  g = (uint16_t)g * LED_BRIGHT / 255;
+  b = (uint16_t)b * LED_BRIGHT / 255;
+  for (int i = 0; i < LED_N; i++) strip.setPixelColor(i, r, g, b);
+  strip.show();
+}
+void updateLeds() {
+  static uint32_t last = 0;
+  if (millis() - last < 100) return;   // 10Hz刷新
+  last = millis();
+  bool blink = (millis() / 250) % 2;   // 红闪相位(2Hz)
+  bool bsFresh = bsAt && (millis() - bsAt < 1000);
+  // 后方来车:距离<15m或追上时间<3s为紧急,按角度分左右
+  float ttc = rearKmh > 3 ? (float)rearM / (rearKmh / 3.6f) : 99;
+  bool rearUrgent = bsFresh && rearM > 0 && (rearM < 15 || ttc < 3);
+  bool rearL = rearUrgent && rearAng <= 5;
+  bool rearR = rearUrgent && rearAng >= -5;
+  // 前方紧急:距离<2m
+  bool frontUrgent = (millis() - lastFrame < 500) && dist_cm > 0 && dist_cm < 200;
+  auto sideColor = [&](uint16_t cm, bool rearSide, Adafruit_NeoPixel& strip) {
+    if (frontUrgent) {                 // 两条同闪红
+      if (blink) setStrip(strip, 255, 0, 0); else setStrip(strip, 0, 0, 0);
+    } else if (bsFresh && cm > 0 && cm < 150) {
+      setStrip(strip, 255, 0, 0);      // 盲点有车:红常亮
+    } else if (rearSide) {             // 后方快速接近:红闪
+      if (blink) setStrip(strip, 255, 0, 0); else setStrip(strip, 0, 0, 0);
+    } else if (bsFresh && cm >= 150 && cm < 300) {
+      setStrip(strip, 255, 160, 0);    // 有车接近:黄常亮
+    } else {
+      setStrip(strip, 0, 0, 0);        // 无车/无数据:熄灭
+    }
+  };
+  sideColor(bsL, rearL, stripL);
+  sideColor(bsR, rearR, stripR);
+}
+
 void setup() {
+  stripL.begin(); stripR.begin();
+  stripL.show(); stripR.show();       // 上电先熄灭
   Serial.begin(115200);
   Serial1.begin(115200, SERIAL_8N1, 20, 21);  // RX=20 TX=21 (C3)
   WiFi.mode(WIFI_AP);
@@ -165,6 +216,7 @@ void setup() {
 
 void loop() {
   server.handleClient();                      // 处理平板/后节点请求
+  updateLeds();                               // 左右LED灯带告警
   static uint8_t f[9]; static int n = 0;
   while (Serial1.available()) {               // 解析TF02-Pro帧
     uint8_t b = Serial1.read();

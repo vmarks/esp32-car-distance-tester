@@ -23,6 +23,11 @@ warning bar (yellow < 40 m, red < 15 m or time-to-catch < 3 s), with
 WebAudio beeps. Stale data turns grey and says so — failures are visible,
 never silent.
 
+Two WS2812B LED strips on the left/right A-pillars mirror the warnings in
+peripheral vision: blind spot < 3 m yellow, < 1.5 m red solid; fast rear
+approach flashing red on that side; front distance < 2 m both strips
+flash red. No data / no vehicle = off.
+
 ## Why these sensors
 
 - **TF02-Pro** (front): IP65, −20…60 °C, UART, usable ~10–20 m on real car
@@ -37,8 +42,10 @@ never silent.
 
 ## Firmware
 
-Arduino IDE, ESP32 core 3.x, **no third-party libraries** (only the bundled
-`WiFi`, `WebServer`, `HTTPClient`).
+Arduino IDE, ESP32 core 3.x. Front node needs the **Adafruit NeoPixel**
+library (Library Manager) for the A-pillar LED strips; everything else is
+bundled (`WiFi`, `WebServer`, `HTTPClient`). Note the core's built-in
+`neopixelWrite()` only drives a single pixel — it cannot run a strip.
 
 - [`firmware/front-node/front-node.ino`](firmware/front-node/front-node.ino)
   — flash to the ESP32-C3 (board: *ESP32C3 Dev Module*). Change `AP_PASS`.
@@ -46,8 +53,10 @@ Arduino IDE, ESP32 core 3.x, **no third-party libraries** (only the bundled
   — flash to the ESP32-S3 (board: *ESP32S3 Dev Module*). Same SSID/password.
 
 Wiring summary: TFmini Plus left = Serial1 (GPIO16/17), right = Serial2
-(GPIO18/21), LD2451 = UART0 remapped to GPIO4/5. Everything runs on 5 V
-from ignition-switched 12 V → 2 A fuse → 12 V→5 V buck converters.
+(GPIO18/21), LD2451 = UART0 remapped to GPIO4/5. LED strips: left data =
+front-node GPIO4, right data = GPIO5, each through a 330 Ω resistor, 5 V/GND
+from the front buck. Everything runs on 5 V from ignition-switched 12 V →
+2 A fuse → 12 V→5 V buck converters.
 
 One protocol quirk worth knowing: the LD2451 direction byte is `0x01` for
 approaching targets on real hardware, opposite to Hi-Link's V1.03 protocol
