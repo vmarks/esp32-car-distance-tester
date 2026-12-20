@@ -66,7 +66,7 @@ document (verified against the ESPHome `ld2451` driver).
 
 Full illustrated build guide (Chinese, 21 pages) with shopping list, wiring,
 mounting, calibration, road-test sequence and troubleshooting:
-[`docs/build-guide-zh.html`](docs/build-guide-zh.html) (download and open in a browser; PDF edition in Releases)
+[`docs/build-guide-zh.html`](docs/build-guide-zh.html) (download and open in a browser; PDF edition in Releases) or [`docs/build-guide-en.html`](docs/build-guide-en.html)
 
 ## Status
 
